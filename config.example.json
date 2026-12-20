@@ -1,0 +1,44 @@
+{
+  "sample_limit": 200,
+  "exclude_key_ids": [],
+  "thresholds": {
+    "degraded_error_pct": 50,
+    "failed_error_pct": 70,
+    "degraded_ms": 10000,
+    "failed_ms": 60000
+  },
+  "targets": [
+    {
+      "id": "general",
+      "name": "通用对话",
+      "group_id": 1,
+      "window_seconds": 300,
+      "interval_seconds": 300,
+      "probe": {
+        "base_url": "https://gateway.example.org",
+        "protocol": "responses",
+        "key_env": "MONITOR_TEST_KEY",
+        "model": "example-text",
+        "when": "unhealthy",
+        "attempts": 3,
+        "daily_limit": 9,
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "id": "long-context",
+      "name": "长文本模型",
+      "account_id": 2,
+      "model": "example-long",
+      "window_seconds": 600,
+      "interval_seconds": 600
+    },
+    {
+      "id": "image",
+      "name": "图像生成",
+      "group_id": 3,
+      "window_seconds": 900,
+      "interval_seconds": 300
+    }
+  ]
+}
