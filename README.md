@@ -2,9 +2,23 @@
 
 # Sub2API 智能渠道监控系统
 
+**v0.2.32**　[下载独立 ZIP](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.32/sub2api-channel-monitor-v0.2.32.zip) · [SHA-256](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.32/sub2api-channel-monitor-v0.2.32.zip.sha256) · [发布记录](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/tag/v0.2.32)
+
+下载 ZIP 和同名校验文件，在两份文件所在的目录执行以下命令。后面的示例均从解压后的项目目录运行。
+
+```sh
+set -eu
+sha256sum -c sub2api-channel-monitor-v0.2.32.zip.sha256
+unzip sub2api-channel-monitor-v0.2.32.zip
+cd sub2api-channel-monitor-v0.2.32
+sha256sum -c SHA256SUMS
+```
+
+新增只读列权限预检。延续按分组或账号汇总、模型筛选、静态报告和按需补测，默认关闭主动请求。保留原配置与 SQLite 状态文件，避免重置探测预算。
+
 先看站内的实际调用，数据不足时可选择补发少量文字请求，输出独立中文状态页和 JSON。可以观察一个分组，也可以把不同分组发往同一上游账号、同一模型的请求合并统计。每个监控项有独立的时间窗、检查周期和最近 36 次状态。
 
-**默认不向模型发请求。** 支持 Sub2API v0.2.30 的 PostgreSQL 表结构。无需改动主站程序或安装其他 yeclaw 扩展。仅做采集和报告，不参与模型调度。
+**默认不向模型发请求。** 支持 Sub2API v0.2.32 的 PostgreSQL 表结构。无需改动主站程序或安装其他 yeclaw 扩展。仅做采集和报告，不参与模型调度。
 
 ## 先看演示
 
@@ -48,6 +62,14 @@ cp config.example.json ../private/monitor.json
 export PGHOST=postgres.example.org PGPORT=5432 PGDATABASE=sub2api PGUSER=monitor_reader
 export PGSSLMODE=verify-full
 ```
+
+**升级前核对只读权限。** 设置好 PostgreSQL 连接后，可用与程序相同的数据库角色执行 [preflight.sql](preflight.sql)。脚本只检查所需字段是否存在且可读，不读取任何业务行。预检不修改数据库，也不会自行授权。出现缺列或权限错误时先检查库名、角色和上面的授权清单。
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -f preflight.sql
+```
+
+命令成功且最后显示 `READY` 后，再运行实际查询。预检不判断数据库版本或业务数据是否充足。
 
 ### 2. 选择监控项
 
@@ -117,6 +139,6 @@ python monitor.py ../private/monitor.json --database --probe \
 
 ## 验证
 
-23 项离线单测覆盖协议、判定、补测开关、时间窗、预算和重启。另在官方 306 份迁移构建的 PostgreSQL 17 临时库中用列级只读账号验证 27 条合成日志、跨组过滤、去重、采样和权限不足。使用本机 HTTPS 模拟网关验证了三种流式协议各 3 次、重定向和慢心跳超时。未发起真实付费测试。
+9 项预检覆盖缺列、逐表权限不足和恢复，23 项离线单测覆盖协议、判定、补测开关、时间窗、预算和重启。另在官方 307 份迁移构建的 PostgreSQL 17 临时库中用列级只读账号验证 27 条合成日志、跨组过滤、去重、采样和权限不足。使用本机 HTTPS 模拟网关验证了三种流式协议各 3 次、重定向和慢心跳超时。未发起真实付费测试。
 
 [只读统计 SQL](traffic.sql) · [状态判定和采集](monitor.py) · [补测实现](probes.py) · [来源和许可](NOTICE.md)
