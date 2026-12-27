@@ -159,6 +159,16 @@ def first_text(response, protocol, start, limit, clock=time.monotonic):
                 if elapsed >= limit:
                     raise TimeoutError
                 return max(0, round(elapsed * 1000))
+            # A terminal event before the first text ends this probe. Do not
+            # wait for a transport close or accept text from a later event.
+            if isinstance(event, dict):
+                if protocol == "responses" and event.get("type") == "response.completed":
+                    result = event.get("response")
+                    if isinstance(result, dict) and result.get("error"):
+                        raise Invalid("upstream_error")
+                    break
+                if protocol == "messages" and event.get("type") == "message_stop":
+                    break
         if not raw:
             break
     raise Invalid("no_text")

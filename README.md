@@ -2,23 +2,23 @@
 
 # Sub2API 智能渠道监控系统
 
-**v0.2.32**　[下载独立 ZIP](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.32/sub2api-channel-monitor-v0.2.32.zip) · [SHA-256](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.32/sub2api-channel-monitor-v0.2.32.zip.sha256) · [发布记录](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/tag/v0.2.32)
+**v0.2.33**　[下载独立 ZIP](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.33/sub2api-channel-monitor-v0.2.33.zip) · [SHA-256](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.33/sub2api-channel-monitor-v0.2.33.zip.sha256) · [发布记录](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/tag/v0.2.33)
 
 下载 ZIP 和同名校验文件，在两份文件所在的目录执行以下命令。后面的示例均从解压后的项目目录运行。
 
 ```sh
 set -eu
-sha256sum -c sub2api-channel-monitor-v0.2.32.zip.sha256
-unzip sub2api-channel-monitor-v0.2.32.zip
-cd sub2api-channel-monitor-v0.2.32
+sha256sum -c sub2api-channel-monitor-v0.2.33.zip.sha256
+unzip sub2api-channel-monitor-v0.2.33.zip
+cd sub2api-channel-monitor-v0.2.33
 sha256sum -c SHA256SUMS
 ```
 
-新增只读列权限预检。延续按分组或账号汇总、模型筛选、静态报告和按需补测，默认关闭主动请求。保留原配置与 SQLite 状态文件，避免重置探测预算。
+流式补测只统计首个可见文本。心跳和思考块不计作首字，收到无文本的终帧即结束本次补测，额度耗尽按上游错误处理。默认仍关闭主动补测。升级时保留原有配置、监控项编号和 SQLite 状态文件。
 
 先看站内的实际调用，数据不足时可选择补发少量文字请求，输出独立中文状态页和 JSON。可以观察一个分组，也可以把不同分组发往同一上游账号、同一模型的请求合并统计。每个监控项有独立的时间窗、检查周期和最近 36 次状态。
 
-**默认不向模型发请求。** 支持 Sub2API v0.2.32 的 PostgreSQL 表结构。无需改动主站程序或安装其他 yeclaw 扩展。仅做采集和报告，不参与模型调度。
+**默认不向模型发请求。** 支持 Sub2API v0.2.33 的 PostgreSQL 表结构。无需改动主站程序或安装其他 yeclaw 扩展。仅做采集和报告，不参与模型调度。
 
 ## 先看演示
 
@@ -139,6 +139,6 @@ python monitor.py ../private/monitor.json --database --probe \
 
 ## 验证
 
-9 项预检覆盖缺列、逐表权限不足和恢复，23 项离线单测覆盖协议、判定、补测开关、时间窗、预算和重启。另在官方 307 份迁移构建的 PostgreSQL 17 临时库中用列级只读账号验证 27 条合成日志、跨组过滤、去重、采样和权限不足。使用本机 HTTPS 模拟网关验证了三种流式协议各 3 次、重定向和慢心跳超时。未发起真实付费测试。
+9 项预检覆盖缺列、逐表权限不足和恢复，26 项离线单测覆盖协议、判定、补测开关、时间窗、预算和重启。另在官方 308 份迁移构建的 PostgreSQL 17 临时库中用列级只读账号验证 27 条合成日志、跨组过滤、去重、采样和权限不足。使用本机 HTTPS 模拟网关验证了三种流式协议各 3 次、重定向和慢心跳超时。未发起真实付费测试。
 
 [只读统计 SQL](traffic.sql) · [状态判定和采集](monitor.py) · [补测实现](probes.py) · [来源和许可](NOTICE.md)

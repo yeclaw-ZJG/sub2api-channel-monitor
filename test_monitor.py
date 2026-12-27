@@ -217,6 +217,45 @@ class Cases(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             p.first_text(BytesIO(b""), "chat", 0, 2, clock=lambda: 2)
 
+    def test_heartbeat_and_thinking_do_not_count_as_text(self):
+        ping = b': keepalive\r\n\r\nevent: ping\ndata: {"type":"ping"}\n\n'
+        thinking = {
+            "type": "content_block_delta",
+            "delta": {"type": "thinking_delta", "thinking": "x"},
+        }
+        visible = {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "ok"}}
+        stream = BytesIO(ping + sse(thinking, visible).read())
+        self.assertEqual(p.first_text(stream, "messages", 0, 4, clock=lambda: 1.75), 1750)
+        self.assertEqual(stream.read(), b"")
+
+    def test_terminal_before_text_finishes_probe(self):
+        for protocol, terminal, later in [
+            (
+                "responses",
+                {"type": "response.completed"},
+                {"type": "response.output_text.delta", "delta": "late"},
+            ),
+            (
+                "messages",
+                {"type": "message_stop"},
+                {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "late"}},
+            ),
+        ]:
+            stream = sse(terminal, later)
+            with self.assertRaisesRegex(p.Invalid, "no_text"):
+                p.first_text(stream, protocol, 0, 4, clock=lambda: 1)
+            self.assertEqual(stream.read(), sse(later).read())
+
+    def test_quota_error_is_not_a_successful_first_token(self):
+        error = {"code": "insufficient_quota", "type": "quota_exhausted"}
+        for frame in [
+            {"type": "response.failed", "response": {"error": error}},
+            {"type": "response.completed", "response": {"error": error}},
+            {"type": "error", "error": error},
+        ]:
+            with self.assertRaisesRegex(p.Invalid, "upstream_error"):
+                p.first_text(sse(frame), "responses", 0, 4, clock=lambda: 1)
+
     def test_multiline_sse(self):
         data = b': keepalive\r\nevent: update\r\ndata: {"type":"response.output_text.delta",\r\ndata: "delta":"OK"}\r\n\r\n'
         self.assertEqual(p.first_text(BytesIO(data), "responses", 0, 4, clock=lambda: 2.4), 2400)
