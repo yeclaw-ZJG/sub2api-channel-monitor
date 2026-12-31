@@ -296,6 +296,48 @@ class Cases(unittest.TestCase):
             self.assertEqual(p.attempt(self.p), (expected, None))
         self.assertEqual(conn.return_value.request.call_count, 4)
 
+    @patch.dict(os.environ, {"MONITOR_TEST_KEY": "fixture"})
+    @patch.object(p.http.client, "HTTPSConnection")
+    def test_model_not_found_is_distinct_from_missing_route(self, conn):
+        r = conn.return_value.getresponse.return_value.__enter__.return_value
+        r.status = 404
+        r.getheader.return_value = "application/json; charset=utf-8"
+        for field in ("code", "type"):
+            r.read.return_value = json.dumps(
+                {"error": {field: "model_not_found", "message": "example-only"}}
+            ).encode()
+            result = p.run_round(self.p)
+            self.assertEqual(result["failures"], {"model_not_found": self.p["attempts"]})
+            self.assertNotIn("example-only", json.dumps(result))
+        r.read.assert_called_with(8193)
+        for body in (b"{}", b"invalid", b"[]" + b" " * 8191, b'{"error":null}'):
+            r.read.return_value = body
+            self.assertEqual(p.attempt(self.p), ("request_error", None))
+        r.getheader.return_value = "text/html"
+        r.read.reset_mock()
+        self.assertEqual(p.attempt(self.p), ("request_error", None))
+        r.read.assert_not_called()
+
+    def test_refusal_alone_is_not_first_text(self):
+        for protocol, events in [
+            ("responses", [
+                {"type": "response.refusal.delta", "delta": "denied"},
+                {"type": "response.refusal.done", "refusal": "denied"},
+                {"type": "response.completed"},
+            ]),
+            ("chat", [{"choices": [{"delta": {"refusal": "denied"}}]}]),
+        ]:
+            with self.assertRaisesRegex(p.Invalid, "no_text"):
+                p.first_text(sse(*events), protocol, 0, 4, clock=lambda: 1)
+
+    def test_model_unavailable_codes_do_not_read_bodies(self):
+        from unittest.mock import Mock
+
+        for status, expected in [(429, "rate_limit"), (503, "server_error"), (403, "auth")]:
+            response = Mock(status=status)
+            self.assertEqual(p.http_failure(response), expected)
+            response.read.assert_not_called()
+
     def test_report_safety(self):
         self.t["name"] = "<b>Escaped</b>"
         report = m.demo(self.c)

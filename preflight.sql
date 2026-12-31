@@ -1,4 +1,4 @@
--- Sub2API v0.2.33. Run with the same read-only role as the application.
+-- Sub2API v0.2.34. Run with the same read-only role as the application.
 -- Check column access without returning any traffic, account or user rows.
 -- psql -X -v ON_ERROR_STOP=1 -f preflight.sql
 BEGIN TRANSACTION READ ONLY;

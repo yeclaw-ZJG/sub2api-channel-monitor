@@ -2,23 +2,25 @@
 
 # Sub2API 智能渠道监控系统
 
-**v0.2.33**　[下载独立 ZIP](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.33/sub2api-channel-monitor-v0.2.33.zip) · [SHA-256](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.33/sub2api-channel-monitor-v0.2.33.zip.sha256) · [发布记录](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/tag/v0.2.33)
+**v0.2.34**　[下载独立 ZIP](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.34/sub2api-channel-monitor-v0.2.34.zip) · [SHA-256](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/download/v0.2.34/sub2api-channel-monitor-v0.2.34.zip.sha256) · [发布记录](https://github.com/yeclaw-ZJG/sub2api-channel-monitor/releases/tag/v0.2.34)
 
 下载 ZIP 和同名校验文件，在两份文件所在的目录执行以下命令。后面的示例均从解压后的项目目录运行。
 
 ```sh
 set -eu
-sha256sum -c sub2api-channel-monitor-v0.2.33.zip.sha256
-unzip sub2api-channel-monitor-v0.2.33.zip
-cd sub2api-channel-monitor-v0.2.33
+sha256sum -c sub2api-channel-monitor-v0.2.34.zip.sha256
+unzip sub2api-channel-monitor-v0.2.34.zip
+cd sub2api-channel-monitor-v0.2.34
 sha256sum -c SHA256SUMS
 ```
 
-流式补测只统计首个可见文本。心跳和思考块不计作首字，收到无文本的终帧即结束本次补测，额度耗尽按上游错误处理。默认仍关闭主动补测。升级时保留原有配置、监控项编号和 SQLite 状态文件。
+主动补测会把明确标为 `model_not_found` 的 404、普通路径错误、429 限流与 503 服务异常分别记录。仅有拒答、思考或心跳的流不计首字。默认关闭主动补测，保留原监控项编号和 SQLite 状态即可延续探测预算。
 
 先看站内的实际调用，数据不足时可选择补发少量文字请求，输出独立中文状态页和 JSON。可以观察一个分组，也可以把不同分组发往同一上游账号、同一模型的请求合并统计。每个监控项有独立的时间窗、检查周期和最近 36 次状态。
 
-**默认不向模型发请求。** 支持 Sub2API v0.2.33 的 PostgreSQL 表结构。无需改动主站程序或安装其他 yeclaw 扩展。仅做采集和报告，不参与模型调度。
+**默认不向模型发请求。** 支持 Sub2API v0.2.34 的 PostgreSQL 表结构。无需改动主站程序或安装其他 yeclaw 扩展。仅做采集和报告，不参与模型调度。
+
+**如何判断 404**　只有补测返回的 JSON 错误类型或错误码为 `model_not_found`，才显示「分组不支持该模型」。普通 404 归入请求异常，避免将路径配置问题误报为模型不可用。状态页不展示上游错误正文，现有真实流量统计范围不变。
 
 ## 先看演示
 
@@ -139,6 +141,6 @@ python monitor.py ../private/monitor.json --database --probe \
 
 ## 验证
 
-9 项预检覆盖缺列、逐表权限不足和恢复，26 项离线单测覆盖协议、判定、补测开关、时间窗、预算和重启。另在官方 308 份迁移构建的 PostgreSQL 17 临时库中用列级只读账号验证 27 条合成日志、跨组过滤、去重、采样和权限不足。使用本机 HTTPS 模拟网关验证了三种流式协议各 3 次、重定向和慢心跳超时。未发起真实付费测试。
+9 项预检覆盖缺列、逐表权限不足和恢复，29 项离线单测覆盖协议、判定、补测开关、时间窗、预算和重启。另在官方 309 份迁移构建的 PostgreSQL 17 临时库中用列级只读账号验证 27 条合成日志、跨组过滤、去重、采样和权限不足。使用本机 HTTPS 模拟网关验证了三种流式协议各 3 次、12 次错误分类、重定向和慢心跳超时。未发起真实付费测试。
 
 [只读统计 SQL](traffic.sql) · [状态判定和采集](monitor.py) · [补测实现](probes.py) · [来源和许可](NOTICE.md)

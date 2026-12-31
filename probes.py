@@ -196,6 +196,34 @@ def payload(p, token):
     return endpoint, path, headers, json.dumps(data).encode()
 
 
+def http_failure(response):
+    """Classify the response without copying upstream errors into the report."""
+    status = response.status
+    if status in (401, 403):
+        return "auth"
+    if status == 429:
+        return "rate_limit"
+    if 300 <= status < 400:
+        return "redirect"
+    if status == 404:
+        # An endpoint 404 alone says nothing about the configured model.
+        media = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
+        if media == "application/json" or media.endswith("+json"):
+            try:
+                data = response.read(8193)
+                error = json.loads(data) if len(data) <= 8192 else None
+            except (ValueError, UnicodeError, RecursionError, OSError, http.client.HTTPException):
+                error = None
+            if isinstance(error, dict):
+                error = error.get("error", error)
+                if isinstance(error, dict) and "model_not_found" in (
+                    error.get("type"),
+                    error.get("code"),
+                ):
+                    return "model_not_found"
+    return "server_error" if status >= 500 else "request_error"
+
+
 def attempt(p):
     token = os.environ.get(p["key_env"], "")
     if not token or not token.isascii() or re.search(r"[\s\x00-\x1f]", token):
@@ -226,13 +254,7 @@ def attempt(p):
         conn.request("POST", path, data, headers)
         with conn.getresponse() as response:
             if response.status != 200:
-                if response.status in (401, 403):
-                    return "auth", None
-                if response.status == 429:
-                    return "rate_limit", None
-                if 300 <= response.status < 400:
-                    return "redirect", None
-                return ("server_error" if response.status >= 500 else "request_error"), None
+                return http_failure(response), None
             if (
                 response.getheader("Content-Type", "").split(";")[0].strip().lower()
                 != "text/event-stream"

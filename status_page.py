@@ -18,6 +18,7 @@ REASONS = {
     "auth": "凭据或权限",
     "redirect": "拒绝跳转",
     "rate_limit": "限流",
+    "model_not_found": "分组不支持该模型",
     "connection": "连接异常",
     "timeout": "超时",
     "upstream_error": "上游报错",
